@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitAI — 나만의 운동 비서</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2126;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0ee;
+    --muted: #7a7d84;
+    --accent: #b8f04a;
+    --accent-dim: rgba(184,240,74,0.12);
+    --accent-text: #2a3a00;
+    --danger: #ff6b6b;
+    --teal: #4affd4;
+    --teal-dim: rgba(74,255,212,0.1);
+    --amber: #ffb84a;
+    --amber-dim: rgba(255,184,74,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* API KEY SCREEN */
+  #api-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: var(--bg);
+  }
+  .api-card {
+    max-width: 420px;
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 40px 36px;
+  }
+  .api-card .logo {
+    font-family: 'Instrument Serif', serif;
+    font-size: 32px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .api-card .tagline {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    line-height: 1.5;
+  }
+  .api-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .api-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 8px;
+  }
+  .api-input:focus { border-color: var(--accent); }
+  .api-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+  .api-hint a { color: var(--accent); text-decoration: none; }
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: var(--accent-text);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 13px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-primary:active { transform: scale(0.98); }
+  .api-error {
+    font-size: 13px;
+    color: var(--danger);
+    margin-top: 12px;
+    display: none;
+  }
+
+  /* MAIN APP */
+  #app { display: none; min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(14,15,17,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 10;
+  }
+  .header-logo {
+    font-family: 'Instrument Serif', serif;
+    font-size: 22px;
+    color: var(--accent);
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .btn-ghost {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .nav-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface); }
+  .nav-tab.active { color: var(--accent); background: var(--accent-dim); }
+  .nav-tab svg { width: 15px; height: 15px; }
+
+  /* MAIN CONTENT */
+  .content { padding: 24px; max-width: 720px; margin: 0 auto; }
+
+  /* METRICS */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 500px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .metric-card .lbl {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .metric-card .val {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text);
+  }
+  .metric-card .unit {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-header {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* CHAT */
+  .chat-messages {
+    min-height: 240px;
+    max-height: 340px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-right: 4px;
+  }
+  .chat-messages::-webkit-scrollbar { width: 3px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .bubble {
+    max-width: 88%;
+    padding: 11px 15px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .bubble.user {
+    align-self: flex-end;
+    background: var(--accent);
+    color: var(--accent-text);
+    border-bottom-right-radius: 4px;
+  }
+  .bubble.ai {
+    align-self: flex-start;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    color: var(--text);
+  }
+  .bubble.ai.thinking {
+    color: var(--muted);
+    font-style: italic;
+  }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .chip {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    font-size: 12px;
+    color: var(--muted);
+    background: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .chip:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+  }
+  .chat-input-row input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input-row input:focus { border-color: var(--accent); }
+  .chat-input-row input::placeholder { color: var(--muted); }
+  .send-btn {
+    background: var(--accent);
+    color: var(--accent-text);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 11px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    white-space: nowrap;
+  }
+  .send-btn:hover { opacity: 0.85; }
+
+  /* LOG FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .form-grid .full { grid-column: 1 / -1; }
+  .form-grid select,
+  .form-grid input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-grid select:focus,
+  .form-grid input:focus { border-color: var(--accent); }
+  .form-grid select option { background: var(--surface2); }
+  .btn-add {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--accent);
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-add:hover { background: var(--accent-dim); }
+
+  /* LOG LIST */
+  .log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+  }
+  .log-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: var(--accent-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 12px;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .log-name { font-size: 14px; font-weight: 500; }
+  .log-detail { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .log-cal { font-size: 12px; font-weight: 500; color: var(--accent); }
+  .del-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 6px;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+  .del-btn:hover { color: var(--danger); }
+
+  /* PROGRESS */
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .day-cell {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    gap: 3px;
+  }
+  .day-cell .day-lbl { font-size: 10px; color: var(--muted); }
+  .day-done { background: var(--accent-dim); border: 1px solid rgba(184,240,74,0.3); color: var(--accent); }
+  .day-skip { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .day-today { background: var(--surface2); border: 2px solid var(--accent); color: var(--text); }
+  .prog-row { margin-bottom: 16px; }
+  .prog-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .prog-labels span:last-child { color: var(--muted); font-size: 12px; }
+  .prog-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .fill-green { background: var(--accent); }
+  .fill-teal { background: var(--teal); }
+  .fill-amber { background: var(--amber); }
+
+  /* FOOD */
+  .food-input-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .food-input-row input {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 10px 13px;
+    font-size: 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .food-input-row input:focus { border-color: var(--accent); }
+  .food-input-row input::placeholder { color: var(--muted); }
+  .food-input-row input:first-child { flex: 2; }
+  .food-input-row input:nth-child(2) { width: 100px; }
+  .food-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .food-cal-tag {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--amber);
+    margin-right: 10px;
+  }
+  .cal-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .cal-total-row .lbl { font-size: 13px; color: var(--muted); }
+  .cal-total-row .val { font-size: 22px; font-weight: 600; color: var(--amber); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  /* HIDDEN */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- API KEY SCREEN -->
+<div id="api-screen">
+  <div class="api-card">
+    <div class="logo">FitAI</div>
+    <p class="tagline">나만의 AI 운동 비서에 오신 걸 환영해요.<br>시작하려면 Claude API 키를 입력해 주세요.</p>
+    <div class="api-label">Claude API 키</div>
+    <input class="api-input" type="password" id="api-key-input" placeholder="sk-ant-api...">
+    <p class="api-hint">
+      API 키는 <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>에서 발급받을 수 있어요. 키는 이 기기의 브라우저에만 저장되며 외부로 전송되지 않아요.
+    </p>
+    <button class="btn-primary" onclick="startApp()">시작하기 →</button>
+    <p class="api-error" id="api-error">API 키를 입력해 주세요.</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-logo">FitAI</div>
+    <div class="header-right">
+      <button class="btn-ghost" onclick="logout()">키 변경</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('chat', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      AI 비서
+    </button>
+    <button class="nav-tab" onclick="switchTab('log', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><polyline points="13 2 13 9 20 9"></polyline></svg>
+      운동 기록
+    </button>
+    <button class="nav-tab" onclick="switchTab('progress', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+      진도 추적
+    </button>
+    <button class="nav-tab" onclick="switchTab('diet', this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
+      식단
+    </button>
+  </div>
+
+  <div class="content">
+    <!-- METRICS -->
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="lbl">소모 칼로리</div>
+        <div class="val" id="m-cal">0</div>
+        <div class="unit">kcal</div>
+      </div>
+      <div class="metric-card">
+        <div class="lbl">이번 주</div>
+        <div class="val" id="m-days">0</div>
+        <div class="unit">일 운동</div>
+      </div>
+      <div class="metric-card">
+        <div class="lbl">오늘 종목</div>
+        <div class="val" id="m-ex">0</div>
+        <div class="unit">종목</div>
+      </div>
+      <div class="metric-card">
+        <div class="lbl">섭취 칼로리</div>
+        <div class="val" id="m-intake">0</div>
+        <div class="unit">kcal</div>
+      </div>
+    </div>
+
+    <!-- CHAT TAB -->
+    <div id="tab-chat">
+      <div class="card">
+        <div class="card-header">AI 운동 비서</div>
+        <div class="quick-chips">
+          <button class="chip" onclick="quickSend('오늘 할 수 있는 30분 운동 루틴 추천해줘')">오늘 루틴 추천</button>
+          <button class="chip" onclick="quickSend('초보자를 위한 전신 운동 프로그램 알려줘')">초보자 프로그램</button>
+          <button class="chip" onclick="quickSend('다이어트에 효과적인 운동 조합은?')">다이어트 운동</button>
+          <button class="chip" onclick="quickSend('오늘 내 운동 기록 분석해줘')">오늘 기록 분석</button>
+          <button class="chip" onclick="quickSend('근육 회복에 좋은 음식 추천해줘')">회복 식단</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="bubble ai">안녕하세요! FitAI입니다 💪 운동 루틴, 식단, 컨디션 관리 등 무엇이든 물어보세요. 오늘 기록한 운동과 식단을 참고해서 더 맞춤화된 조언을 드릴게요!</div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="운동, 식단, 컨디션 관련 질문..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="send-btn" onclick="sendChat()">전송</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOG TAB -->
+    <div id="tab-log" class="hidden">
+      <div class="card">
+        <div class="card-header">운동 추가</div>
+        <div class="form-grid">
+          <select id="log-type" onchange="toggleCustom()">
+            <option value="">종목 선택</option>
+            <option>스쿼트</option>
+            <option>데드리프트</option>
+            <option>벤치프레스</option>
+            <option>오버헤드프레스</option>
+            <option>바벨로우</option>
+            <option>풀업 / 턱걸이</option>
+            <option>런지</option>
+            <option>플랭크</option>
+            <option>버피</option>
+            <option>런닝 / 조깅</option>
+            <option>사이클</option>
+            <option>줄넘기</option>
+            <option>직접 입력</option>
+          </select>
+          <input type="text" id="log-custom" placeholder="운동 이름 직접 입력" class="hidden">
+          <input type="number" id="log-sets" placeholder="세트 수" min="1">
+          <input type="number" id="log-reps" placeholder="반복 횟수 (선택)">
+          <input type="number" id="log-weight" placeholder="무게 kg (선택)" step="0.5">
+          <input type="number" id="log-cal" placeholder="소모 칼로리 (선택)">
+          <button class="btn-add full" onclick="addLog()">+ 기록 추가</button>
+        </div>
+      </div>
+      <div id="log-list"></div>
+    </div>
+
+    <!-- PROGRESS TAB -->
+    <div id="tab-progress" class="hidden">
+      <div class="card">
+        <div class="card-header">이번 주 운동 현황</div>
+        <div class="week-grid" id="week-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">목표 달성률</div>
+        <div class="prog-row">
+          <div class="prog-labels"><span>주간 운동 일수</span><span id="pg-days-txt">0 / 5일</span></div>
+          <div class="prog-track"><div class="prog-fill fill-green" id="pg-days" style="width:0%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-labels"><span>오늘 소모 칼로리</span><span id="pg-cal-txt">0 / 500 kcal</span></div>
+          <div class="prog-track"><div class="prog-fill fill-teal" id="pg-cal" style="width:0%"></div></div>
+        </div>
+        <div class="prog-row">
+          <div class="prog-labels"><span>오늘 종목 수</span><span id="pg-ex-txt">0 / 5 종목</span></div>
+          <div class="prog-track"><div class="prog-fill fill-amber" id="pg-ex" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="card" id="summary-card">
+        <div class="card-header">오늘 요약</div>
+        <div id="summary-body" class="empty">아직 오늘 기록이 없어요.<br>운동을 추가하면 여기에 요약이 표시돼요.</div>
+      </div>
+    </div>
+
+    <!-- DIET TAB -->
+    <div id="tab-diet" class="hidden">
+      <div class="card">
+        <div class="card-header">음식 추가</div>
+        <div class="food-input-row">
+          <input type="text" id="food-name" placeholder="음식 이름 (예: 닭가슴살 200g)">
+          <input type="number" id="food-kcal" placeholder="칼로리 (kcal)">
+          <button class="send-btn" onclick="addFood()">추가</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">오늘 식단</div>
+        <div id="food-list"></div>
+        <div class="cal-total-row">
+          <span class="lbl">총 섭취 칼로리</span>
+          <span class="val" id="food-total">0 kcal</span>
+        </div>
+        <div style="margin-top:14px;">
+          <div class="prog-labels"><span style="font-size:12px;color:var(--muted)">목표 2,000 kcal 대비</span><span id="diet-pct" style="font-size:12px;color:var(--muted)">0%</span></div>
+          <div class="prog-track"><div class="prog-fill fill-amber" id="diet-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let apiKey = '';
+const S = {
+  logs: [],
+  foods: [],
+  chatHistory: [],
+  weekActive: Array(7).fill(false)
+};
+S.weekActive[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1] = false;
+
+function startApp() {
+  const k = document.getElementById('api-key-input').value.trim();
+  if (!k) {
+    const err = document.getElementById('api-error');
+    err.textContent = 'API 키를 입력해 주세요.';
+    err.style.display = 'block';
+    return;
+  }
+  apiKey = k;
+  localStorage.setItem('fitai_key', k);
+  document.getElementById('api-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  renderAll();
+}
+
+function logout() {
+  localStorage.removeItem('fitai_key');
+  apiKey = '';
+  document.getElementById('api-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('fitai_key');
+  if (saved) {
+    apiKey = saved;
+    document.getElementById('api-key-input').value = saved;
+    document.getElementById('api-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    renderAll();
+  }
+});
+
+function switchTab(name, btn) {
+  ['chat','log','progress','diet'].forEach(t => {
+    document.getElementById('tab-' + t).classList.add('hidden');
+  });
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  btn.classList.add('active');
+  if (name === 'progress') renderProgress();
+}
+
+function toggleCustom() {
+  const v = document.getElementById('log-type').value;
+  document.getElementById('log-custom').classList.toggle('hidden', v !== '직접 입력');
+}
+
+function addLog() {
+  const type = document.getElementById('log-type').value;
+  const custom = document.getElementById('log-custom').value.trim();
+  const name = type === '직접 입력' ? custom : type;
+  const sets = parseInt(document.getElementById('log-sets').value) || 0;
+  const reps = parseInt(document.getElementById('log-reps').value) || 0;
+  const weight = parseFloat(document.getElementById('log-weight').value) || 0;
+  const cal = parseInt(document.getElementById('log-cal').value) || 0;
+  if (!name || !sets) { alert('종목과 세트 수는 필수예요!'); return; }
+  S.logs.push({ id: Date.now(), name, sets, reps, weight, cal });
+  const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+  S.weekActive[todayIdx] = true;
+  ['log-sets','log-reps','log-weight','log-cal'].forEach(id => document.getElementById(id).value = '');
+  renderAll();
+}
+
+const icons = { '스쿼트':'🦵','데드리프트':'🏋','벤치프레스':'💪','오버헤드프레스':'🔝','바벨로우':'🎣','풀업 / 턱걸이':'🧗','런지':'🚶','플랭크':'⏱','버피':'💥','런닝 / 조깅':'🏃','사이클':'🚴','줄넘기':'🪢' };
+
+function renderLogs() {
+  const el = document.getElementById('log-list');
+  if (!S.logs.length) {
+    el.innerHTML = '<div class="empty">아직 기록이 없어요.<br>위에서 운동을 추가해 보세요.</div>';
+    return;
+  }
+  el.innerHTML = S.logs.map(l => `
+    <div class="log-item">
+      <div style="display:flex;align-items:center;flex:1;min-width:0">
+        <div class="log-icon">${icons[l.name] || '🏃'}</div>
+        <div style="min-width:0">
+          <div class="log-name">${l.name}</div>
+          <div class="log-detail">${l.sets}세트${l.reps ? ' × ' + l.reps + '회' : ''}${l.weight ? ' · ' + l.weight + 'kg' : ''}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+        ${l.cal ? `<span class="log-cal">${l.cal}kcal</span>` : ''}
+        <button class="del-btn" onclick="delLog(${l.id})">×</button>
+      </div>
+    </div>`).join('');
+}
+
+function delLog(id) {
+  S.logs = S.logs.filter(l => l.id !== id);
+  renderAll();
+}
+
+function addFood() {
+  const name = document.getElementById('food-name').value.trim();
+  const cal = parseInt(document.getElementById('food-kcal').value) || 0;
+  if (!name || !cal) { alert('음식 이름과 칼로리를 입력해 주세요!'); return; }
+  S.foods.push({ id: Date.now(), name, cal });
+  document.getElementById('food-name').value = '';
+  document.getElementById('food-kcal').value = '';
+  renderAll();
+}
+
+function renderFoods() {
+  const el = document.getElementById('food-list');
+  if (!S.foods.length) {
+    el.innerHTML = '<div class="empty" style="padding:16px 0 8px">아직 식단 기록이 없어요.</div>';
+  } else {
+    el.innerHTML = S.foods.map(f => `
+      <div class="food-item">
+        <span>${f.name}</span>
+        <div style="display:flex;align-items:center">
+          <span class="food-cal-tag">${f.cal} kcal</span>
+          <button class="del-btn" onclick="delFood(${f.id})">×</button>
+        </div>
+      </div>`).join('');
+  }
+  const total = S.foods.reduce((s, f) => s + f.cal, 0);
+  document.getElementById('food-total').textContent = total.toLocaleString() + ' kcal';
+  const pct = Math.min(Math.round(total / 2000 * 100), 100);
+  document.getElementById('diet-bar').style.width = pct + '%';
+  document.getElementById('diet-pct').textContent = pct + '%';
+  document.getElementById('m-intake').textContent = total.toLocaleString();
+}
+
+function delFood(id) {
+  S.foods = S.foods.filter(f => f.id !== id);
+  renderAll();
+}
+
+function renderMetrics() {
+  const burnedCal = S.logs.reduce((s, l) => s + l.cal, 0);
+  document.getElementById('m-cal').textContent = burnedCal.toLocaleString();
+  document.getElementById('m-days').textContent = S.weekActive.filter(Boolean).length;
+  document.getElementById('m-ex').textContent = S.logs.length;
+}
+
+function renderProgress() {
+  const days = S.weekActive.filter(Boolean).length;
+  const burnedCal = S.logs.reduce((s, l) => s + l.cal, 0);
+  const exCount = S.logs.length;
+  const daysKr = ['월','화','수','목','금','토','일'];
+  const todayIdx = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1;
+  document.getElementById('week-grid').innerHTML = S.weekActive.map((done, i) => {
+    let cls = i === todayIdx ? 'day-today' : (done ? 'day-done' : 'day-skip');
+    return `<div class="day-cell ${cls}"><span class="day-lbl">${daysKr[i]}</span>${done ? '✓' : '–'}</div>`;
+  }).join('');
+  document.getElementById('pg-days').style.width = Math.min(Math.round(days/5*100),100) + '%';
+  document.getElementById('pg-days-txt').textContent = days + ' / 5일';
+  document.getElementById('pg-cal').style.width = Math.min(Math.round(burnedCal/500*100),100) + '%';
+  document.getElementById('pg-cal-txt').textContent = burnedCal + ' / 500 kcal';
+  document.getElementById('pg-ex').style.width = Math.min(Math.round(exCount/5*100),100) + '%';
+  document.getElementById('pg-ex-txt').textContent = exCount + ' / 5 종목';
+  if (S.logs.length) {
+    const names = [...new Set(S.logs.map(l => l.name))].join(', ');
+    const totalSets = S.logs.reduce((s,l) => s + l.sets, 0);
+    document.getElementById('summary-body').innerHTML = `
+      <div style="font-size:14px;line-height:2;color:var(--text)">
+        <span style="color:var(--muted)">종목:</span> ${names}<br>
+        <span style="color:var(--muted)">총 세트:</span> ${totalSets}세트<br>
+        <span style="color:var(--muted)">소모 칼로리:</span> ${burnedCal} kcal
+      </div>`;
+    document.getElementById('summary-body').classList.remove('empty');
+  }
+}
+
+function renderAll() {
+  renderMetrics();
+  renderLogs();
+  renderFoods();
+}
+
+function quickSend(text) {
+  document.getElementById('chat-input').value = text;
+  sendChat();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const area = document.getElementById('chat-messages');
+  area.innerHTML += `<div class="bubble user">${text}</div>`;
+  const thinkEl = document.createElement('div');
+  thinkEl.className = 'bubble ai thinking';
+  thinkEl.textContent = '생각 중...';
+  area.appendChild(thinkEl);
+  area.scrollTop = area.scrollHeight;
+  S.chatHistory.push({ role: 'user', content: text });
+  const burnedCal = S.logs.reduce((s, l) => s + l.cal, 0);
+  const intakeCal = S.foods.reduce((s, f) => s + f.cal, 0);
+  const logStr = S.logs.length ? S.logs.map(l => `${l.name} ${l.sets}세트${l.reps ? ' '+l.reps+'회' : ''}${l.weight ? ' '+l.weight+'kg' : ''}`).join(', ') : '없음';
+  const foodStr = S.foods.length ? S.foods.map(f => `${f.name}(${f.cal}kcal)`).join(', ') : '없음';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `당신은 친근하고 전문적인 AI 운동 비서 FitAI입니다. 한국어로 답변하세요. 답변은 간결하고 실용적으로 해주세요. 사용자의 오늘 현황: 운동 기록 [${logStr}], 소모 칼로리 ${burnedCal}kcal, 식단 [${foodStr}], 섭취 칼로리 ${intakeCal}kcal.`,
+        messages: S.chatHistory.slice(-12)
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = data.content?.map(c => c.text || '').join('') || '응답을 받지 못했어요.';
+    S.chatHistory.push({ role: 'assistant', content: reply });
+    thinkEl.className = 'bubble ai';
+    thinkEl.textContent = reply;
+  } catch (e) {
+    thinkEl.className = 'bubble ai';
+    thinkEl.style.color = 'var(--danger)';
+    thinkEl.textContent = 'API 오류: ' + e.message;
+  }
+  area.scrollTop = area.scrollHeight;
+}
+</script>
+</body>
+</html>
